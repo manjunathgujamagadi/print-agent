@@ -26,8 +26,17 @@ built-in "HP ePrint" / cloud printing doesn't work.
    email and its app password (the page shows how to get one), and it's done.
 
 Print Agent then starts by itself whenever the computer turns on. To change the settings later, open
-**Print Agent** from the Start menu: the same setup page opens with the saved settings. On Linux and
-macOS, `print-agent setup` opens the same page.
+**Print Agent** from the Start menu: the same setup page opens with the saved settings. On macOS,
+`print-agent setup` opens the same page.
+
+## Install on Linux without a terminal (Ubuntu, Debian, Linux Mint)
+
+1. Download **PrintAgentSetup-linux-amd64.deb** (Raspberry Pi: `PrintAgentSetup-linux-arm64.deb`):
+   https://github.com/manjunathgujamagadi/print-agent/releases/latest/download/PrintAgentSetup-linux-amd64.deb
+2. Double-click it and click **Install** (it asks for your computer password).
+   If double-clicking opens an archive viewer instead, right-click it → **Open With** → **App Center** /
+   **Software Install**.
+3. Open **Print Agent** from the applications menu. The same setup page as on Windows opens in the browser.
 
 ## Install (one command)
 

@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -349,6 +350,7 @@ func setupState() map[string]any {
 	host, _ := os.Hostname()
 	return map[string]any{
 		"version":       version,
+		"os":            runtime.GOOS,
 		"computer":      host,
 		"printers":      list,
 		"printersError": printersError,

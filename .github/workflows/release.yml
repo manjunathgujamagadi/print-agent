@@ -31,6 +31,10 @@ jobs:
           done
           # The same Windows program under a friendly name: double-clicking it opens the setup page.
           cp dist/print-agent-windows-amd64.exe dist/PrintAgentSetup.exe
+          # Linux: a .deb to double-click; it adds "Print Agent" (the setup page) to the applications menu.
+          for arch in amd64 arm64; do
+            packaging/linux/build-deb.sh dist/print-agent-linux-$arch $arch "$GITHUB_REF_NAME" dist/PrintAgentSetup-linux-$arch.deb
+          done
           # The cloud dashboard server, for a Linux VM.
           for arch in amd64 arm64; do
             CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \

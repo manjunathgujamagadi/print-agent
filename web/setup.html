@@ -201,7 +201,7 @@ button:disabled { opacity: .55; cursor: default; }
     <div class="okbox hidden" id="testok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Test page sent to the printer.</div>
     <div class="error hidden" id="err4"></div>
     <p class="hint" id="statusline"></p>
-    <div class="hint">Keep this computer switched on and connected to the internet and the printer's network. If the printer is off, files wait and print when it's back on.<br>To change these settings later, open <b>Print Agent</b> from the Start menu.</div>
+    <div class="hint">Keep this computer switched on and connected to the internet and the printer's network. If the printer is off, files wait and print when it's back on.<br>To change these settings later, open <b>Print Agent</b> from the <span class="menuname">Start menu</span>.</div>
     <div class="actions">
       <button class="secondary" id="testbtn" onclick="testPrint()">Print a test page</button>
       <button class="primary" onclick="finish()">Close</button>
@@ -210,7 +210,7 @@ button:disabled { opacity: .55; cursor: default; }
 
   <section class="card hidden" data-step="5">
     <h2>You can close this page</h2>
-    <p class="lead">Print Agent keeps running in the background. Open <b>Print Agent</b> from the Start menu to change the settings.</p>
+    <p class="lead">Print Agent keeps running in the background. Open <b>Print Agent</b> from the <span class="menuname">Start menu</span> to change the settings.</p>
   </section>
 
   <div class="foot" id="foot"></div>
@@ -273,7 +273,7 @@ function renderPrinters() {
     d.className = 'empty';
     d.textContent = state.printersError
       ? 'Couldn\'t list the printers on this computer: ' + state.printersError
-      : 'No printers are installed on this computer yet. A USB printer: plug it in and install it in Windows Settings > Printers, then open this setup again. A Wi-Fi printer: choose "Network printer" below.';
+      : 'No printers are installed on this computer yet. A USB printer: plug it in and add it in ' + (state.os === 'windows' ? 'Windows Settings > Bluetooth & devices > Printers & scanners' : 'Settings > Printers') + ', then open this setup again. A Wi-Fi printer: choose "Network printer" below.';
     box.appendChild(d);
   }
   for (const p of state.printers) {
@@ -366,6 +366,7 @@ async function finish() {
     document.querySelector('[data-step="0"] .lead').textContent = e.message;
     return;
   }
+  if (state.os && state.os !== 'windows') document.querySelectorAll('.menuname').forEach(e => { e.textContent = 'applications menu'; });
   document.getElementById('foot').textContent = 'Print Agent ' + state.version + (state.computer ? ' · ' + state.computer : '');
   renderPrinters();
   const c = state.current;

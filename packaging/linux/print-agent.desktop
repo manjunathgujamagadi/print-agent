@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Print Agent
+GenericName=Print emailed files
+Comment=Set up or change which mailbox and printer Print Agent uses
+Exec=/usr/bin/print-agent setup
+Icon=printer
+Terminal=false
+Categories=Office;Utility;
+Keywords=print;printer;email;mail;
