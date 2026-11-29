@@ -16,6 +16,19 @@ attachment that arrives. It works with ordinary printers: **USB printers**
 (e.g. HP LaserJet M1005) and **network printers**, including printers whose
 built-in "HP ePrint" / cloud printing doesn't work.
 
+## Install on Windows without a terminal (easiest)
+
+1. Download **PrintAgentSetup.exe**:
+   https://github.com/manjunathgujamagadi/print-agent/releases/latest/download/PrintAgentSetup.exe
+2. Double-click it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**
+   (the program isn't signed with a paid certificate).
+3. A setup page opens in the web browser. Follow its 3 steps: choose the printer, enter the mailbox
+   email and its app password (the page shows how to get one), and it's done.
+
+Print Agent then starts by itself whenever the computer turns on. To change the settings later, open
+**Print Agent** from the Start menu: the same setup page opens with the saved settings. On Linux and
+macOS, `print-agent setup` opens the same page.
+
 ## Install (one command)
 
 Run it on a computer that **stays on**, and is **connected to the printer by

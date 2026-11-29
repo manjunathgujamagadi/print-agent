@@ -29,6 +29,8 @@ jobs:
               -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" \
               -o "dist/print-agent-$os-$arch$ext" .
           done
+          # The same Windows program under a friendly name: double-clicking it opens the setup page.
+          cp dist/print-agent-windows-amd64.exe dist/PrintAgentSetup.exe
           # The cloud dashboard server, for a Linux VM.
           for arch in amd64 arm64; do
             CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \

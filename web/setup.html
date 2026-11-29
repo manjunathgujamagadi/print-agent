@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print Agent setup</title>
+<style>
+:root {
+  --bg: #f4f6fa; --surface: #fff; --surface-2: #f8fafc; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+  --brand: #0f766e; --brand-dark: #115e59; --brand-soft: #ccfbf1;
+  --ok: #15803d; --ok-soft: #dcfce7; --bad: #b91c1c; --bad-soft: #fee2e2; --info-soft: #e0f2fe;
+  --shadow: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.07);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.page { max-width: 620px; margin: 0 auto; padding: 32px 16px 48px; }
+.brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.logo { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #0f766e, #0e7490); display: grid; place-items: center; color: #fff; }
+.brand h1 { font-size: 20px; margin: 0; }
+.brand p { margin: 0; color: var(--muted); font-size: 14px; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.steps { display: flex; gap: 6px; margin-bottom: 16px; }
+.steps div { flex: 1; height: 6px; border-radius: 99px; background: var(--line); }
+.steps div.on { background: var(--brand); }
+.steplabel { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+
+.card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 28px; }
+.card h2 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.01em; }
+.card .lead { color: var(--muted); margin: 0 0 22px; }
+.hidden { display: none !important; }
+
+.what { display: grid; gap: 12px; margin: 8px 0 24px; }
+.what > div { display: flex; gap: 12px; align-items: flex-start; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.what b { display: block; }
+.what span { color: var(--muted); font-size: 14px; }
+.num { width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-dark); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+
+.choices { display: grid; gap: 10px; margin-bottom: 8px; }
+.choice { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; background: var(--surface); }
+.choice:hover { border-color: #94a3b8; }
+.choice.on { border-color: var(--brand); background: #f0fdfa; }
+.choice input { width: 20px; height: 20px; accent-color: var(--brand); margin: 0; }
+.choice .t { flex: 1; min-width: 0; }
+.choice .t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choice .t span { color: var(--muted); font-size: 14px; }
+.empty { padding: 14px 16px; border-radius: 14px; background: var(--surface-2); color: var(--muted); border: 1px dashed var(--line); }
+
+label.field { display: block; font-weight: 600; margin: 18px 0 6px; }
+label.field small { font-weight: 400; color: var(--muted); }
+input[type=text], input[type=email], input[type=password] {
+  width: 100%; font: inherit; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--text);
+}
+input:focus { outline: none; border-color: var(--brand); }
+.hint { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+details { margin-top: 16px; background: var(--info-soft); border-radius: 12px; padding: 12px 16px; }
+details summary { cursor: pointer; font-weight: 600; }
+details ol { margin: 10px 0 4px; padding-left: 22px; }
+details li { margin: 4px 0; }
+a { color: var(--brand-dark); font-weight: 600; }
+
+.error { display: flex; gap: 10px; background: var(--bad-soft); color: var(--bad); border-radius: 12px; padding: 12px 14px; margin-top: 18px; font-weight: 500; }
+.okbox { display: flex; gap: 10px; background: var(--ok-soft); color: var(--ok); border-radius: 12px; padding: 12px 14px; margin-top: 18px; font-weight: 500; }
+
+.actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 26px; flex-wrap: wrap; }
+button { font: inherit; font-weight: 600; border-radius: 12px; padding: 12px 22px; cursor: pointer; border: 2px solid transparent; }
+.primary { background: var(--brand); color: #fff; }
+.primary:hover { background: var(--brand-dark); }
+.secondary { background: var(--surface); color: var(--text); border-color: var(--line); }
+button:disabled { opacity: .55; cursor: default; }
+.spin { width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; display: inline-block; vertical-align: -3px; margin-right: 8px; animation: s 1s linear infinite; }
+.spin.dark { border-color: var(--line); border-top-color: var(--brand); width: 40px; height: 40px; border-width: 4px; margin: 0; }
+@keyframes s { to { transform: rotate(360deg); } }
+
+.progress { display: grid; gap: 12px; margin: 8px 0; }
+.progress div { display: flex; gap: 12px; align-items: center; color: var(--muted); }
+.progress div.now { color: var(--text); font-weight: 600; }
+.progress div.done { color: var(--ok); }
+
+.big-ok { width: 64px; height: 64px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; margin-bottom: 14px; }
+.big-ok svg { width: 34px; height: 34px; stroke-width: 2.5; }
+.summary { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 16px 0; }
+.summary div { display: flex; gap: 10px; padding: 4px 0; }
+.summary span { color: var(--muted); min-width: 110px; }
+.foot { text-align: center; color: var(--muted); font-size: 13px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div>
+    <div><h1>Print Agent</h1><p>Files emailed to your shop print by themselves</p></div>
+  </div>
+
+  <div class="steps" id="bar"><div></div><div></div><div></div><div></div></div>
+
+  <!-- 1. Welcome -->
+  <section class="card" data-step="0">
+    <div class="steplabel">Welcome</div>
+    <h2>Let's set up printing</h2>
+    <p class="lead">This takes about 2 minutes. When it's done, every PDF or photo emailed to your shop's mailbox prints on your printer automatically.</p>
+    <div class="what">
+      <div><span class="num">1</span><div><b>Choose your printer</b><span>Make sure it is switched on.</span></div></div>
+      <div><span class="num">2</span><div><b>Enter the shop's email address</b><span>And its app password (we'll show you how to get one).</span></div></div>
+      <div><span class="num">3</span><div><b>Done</b><span>Print Agent starts by itself every time this computer turns on.</span></div></div>
+    </div>
+    <div class="actions"><span></span><button class="primary" onclick="go(1)">Start</button></div>
+  </section>
+
+  <!-- 2. Printer -->
+  <section class="card hidden" data-step="1">
+    <div class="steplabel">Step 1 of 3</div>
+    <h2>Which printer should print?</h2>
+    <p class="lead">Pick your printer from the list. If you don't see it, choose "Network printer" and type its IP address.</p>
+    <div class="choices" id="printers"></div>
+    <label class="choice" id="ipchoice">
+      <input type="radio" name="printer" value="__ip__">
+      <div class="t"><b>Network printer (Wi-Fi or LAN)</b><span>My printer isn't in the list</span></div>
+    </label>
+    <div id="ipbox" class="hidden">
+      <label class="field" for="ip">Printer's IP address</label>
+      <input type="text" id="ip" placeholder="e.g. 192.168.0.139" inputmode="decimal" autocomplete="off">
+      <details>
+        <summary>How do I find the printer's IP address?</summary>
+        <ol>
+          <li>On the printer, open <b>Settings</b> or <b>Network</b> (often a Wi-Fi or ⚙ button).</li>
+          <li>Choose <b>Print network configuration</b> (or "Network summary").</li>
+          <li>Look for <b>IP address</b> on the printed page, e.g. <b>192.168.0.139</b>.</li>
+        </ol>
+        This computer must be connected to the <b>same Wi-Fi / network</b> as the printer.
+      </details>
+    </div>
+    <div class="error hidden" id="err1"></div>
+    <div class="actions">
+      <button class="secondary" onclick="go(0)">Back</button>
+      <button class="primary" id="next1" onclick="checkPrinter()">Next</button>
+    </div>
+  </section>
+
+  <!-- 3. Mailbox -->
+  <section class="card hidden" data-step="2">
+    <div class="steplabel">Step 2 of 3</div>
+    <h2>Which email should it watch?</h2>
+    <p class="lead">Files sent to this email address will be printed. Use a mailbox just for the printer if you can.</p>
+
+    <label class="field" for="email">Email address</label>
+    <input type="email" id="email" placeholder="e.g. shop.printer@gmail.com" autocomplete="off">
+
+    <label class="field" for="password">App password <small>(not your normal password)</small></label>
+    <input type="password" id="password" placeholder="16 letters, e.g. abcd efgh ijkl mnop" autocomplete="new-password">
+    <div class="hint" id="pwhint"></div>
+    <details>
+      <summary>How do I get a Gmail app password?</summary>
+      <ol>
+        <li>Sign in to the Gmail account in your browser.</li>
+        <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>.
+          If Google says it isn't available, first turn on <b>2-Step Verification</b> at
+          <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noopener">this page</a>.</li>
+        <li>Type a name such as <b>Print Agent</b> and click <b>Create</b>.</li>
+        <li>Copy the 16-letter password Google shows and paste it above.</li>
+      </ol>
+    </details>
+
+    <label class="field" for="senders">Only print emails from <small>(optional)</small></label>
+    <input type="text" id="senders" placeholder="e.g. orders@kruise.com, owner@gmail.com" autocomplete="off">
+    <div class="hint">Leave empty to print attachments from anyone. Separate several addresses with commas.</div>
+
+    <div class="error hidden" id="err2"></div>
+    <div class="actions">
+      <button class="secondary" onclick="go(1)">Back</button>
+      <button class="primary" id="next2" onclick="checkMailbox()">Next</button>
+    </div>
+  </section>
+
+  <!-- 4. Installing -->
+  <section class="card hidden" data-step="3">
+    <div class="steplabel">Step 3 of 3</div>
+    <h2>Setting up…</h2>
+    <p class="lead">Please wait, and keep this page open.</p>
+    <div class="progress" id="progress">
+      <div class="now"><span class="spin dark" style="width:22px;height:22px;border-width:3px"></span>Connecting the printer, downloading what's needed and starting Print Agent</div>
+    </div>
+    <div class="error hidden" id="err3"></div>
+    <div class="actions hidden" id="retry3">
+      <button class="secondary" onclick="go(2)">Back</button>
+      <button class="primary" onclick="install()">Try again</button>
+    </div>
+  </section>
+
+  <!-- 5. Done -->
+  <section class="card hidden" data-step="4">
+    <div class="big-ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <h2>All set!</h2>
+    <p class="lead">Print Agent is running. It checks the mailbox every 15 seconds and starts by itself when this computer turns on.</p>
+    <div class="summary">
+      <div><span>Emails sent to</span><b id="doneEmail"></b></div>
+      <div><span>Print on</span><b id="donePrinter"></b></div>
+    </div>
+    <p>Try it: click <b>Print a test page</b>, or email a PDF to the address above.</p>
+    <div class="okbox hidden" id="testok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Test page sent to the printer.</div>
+    <div class="error hidden" id="err4"></div>
+    <p class="hint" id="statusline"></p>
+    <div class="hint">Keep this computer switched on and connected to the internet and the printer's network. If the printer is off, files wait and print when it's back on.<br>To change these settings later, open <b>Print Agent</b> from the Start menu.</div>
+    <div class="actions">
+      <button class="secondary" id="testbtn" onclick="testPrint()">Print a test page</button>
+      <button class="primary" onclick="finish()">Close</button>
+    </div>
+  </section>
+
+  <section class="card hidden" data-step="5">
+    <h2>You can close this page</h2>
+    <p class="lead">Print Agent keeps running in the background. Open <b>Print Agent</b> from the Start menu to change the settings.</p>
+  </section>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+const token = new URLSearchParams(location.search).get('t') || '';
+let state = { printers: [], current: {} };
+let chosen = '';
+
+async function api(path, body) {
+  const res = await fetch('/api/setup/' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'X-Setup-Token': token, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || 'Something went wrong. Close this page and open the setup again.');
+  return data;
+}
+
+function show(id, text) { const el = document.getElementById(id); el.textContent = text || ''; el.classList.toggle('hidden', !text); }
+function sentence(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.') : s; }
+
+function go(step) {
+  document.querySelectorAll('[data-step]').forEach(s => s.classList.toggle('hidden', +s.dataset.step !== step));
+  document.querySelectorAll('#bar div').forEach((d, i) => d.classList.toggle('on', i <= Math.min(step, 3)));
+  window.scrollTo(0, 0);
+}
+
+function busy(btn, on, label) {
+  btn.disabled = on;
+  btn.innerHTML = on ? '<span class="spin"></span>' + label : label;
+}
+
+function form() {
+  return {
+    printer: chosen === '__ip__' ? '' : chosen,
+    printerIp: chosen === '__ip__' ? document.getElementById('ip').value.trim() : '',
+    email: document.getElementById('email').value.trim(),
+    password: document.getElementById('password').value.replace(/\s+/g, ''),
+    allowedSenders: document.getElementById('senders').value,
+  };
+}
+
+function choose(value) {
+  chosen = value;
+  document.querySelectorAll('.choice').forEach(c => c.classList.toggle('on', c.querySelector('input').value === value));
+  document.querySelectorAll('input[name=printer]').forEach(i => { i.checked = i.value === value; });
+  document.getElementById('ipbox').classList.toggle('hidden', value !== '__ip__');
+  show('err1', '');
+}
+
+function renderPrinters() {
+  const box = document.getElementById('printers');
+  box.innerHTML = '';
+  if (!state.printers.length) {
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = state.printersError
+      ? 'Couldn\'t list the printers on this computer: ' + state.printersError
+      : 'No printers are installed on this computer yet. A USB printer: plug it in and install it in Windows Settings > Printers, then open this setup again. A Wi-Fi printer: choose "Network printer" below.';
+    box.appendChild(d);
+  }
+  for (const p of state.printers) {
+    const label = document.createElement('label');
+    label.className = 'choice';
+    label.innerHTML = '<input type="radio" name="printer"><div class="t"><b></b><span></span></div>';
+    label.querySelector('input').value = p.name;
+    label.querySelector('b').textContent = p.name;
+    label.querySelector('span').textContent = p.connection === 'USB' ? 'Connected by USB cable' : p.connection.startsWith('network') ? 'On the network' + p.connection.slice(7) : p.connection;
+    box.appendChild(label);
+  }
+  document.querySelectorAll('.choice').forEach(c => c.addEventListener('click', () => choose(c.querySelector('input').value)));
+}
+
+async function checkPrinter() {
+  show('err1', '');
+  if (!chosen) return show('err1', 'Choose your printer first.');
+  const btn = document.getElementById('next1');
+  busy(btn, true, 'Checking the printer…');
+  try {
+    await api('check-printer', form());
+    go(2);
+  } catch (e) { show('err1', sentence(e.message)); }
+  busy(btn, false, 'Next');
+}
+
+async function checkMailbox() {
+  show('err2', '');
+  const f = form();
+  if (!f.email.includes('@')) return show('err2', 'Enter the email address the files are sent to.');
+  const savedPw = state.current.hasPassword && f.email.toLowerCase() === (state.current.email || '').toLowerCase();
+  if (!f.password && !savedPw) return show('err2', 'Enter the app password.');
+  const btn = document.getElementById('next2');
+  busy(btn, true, 'Checking the mailbox…');
+  try {
+    await api('check-mailbox', f);
+    busy(btn, false, 'Next');
+    install();
+  } catch (e) { show('err2', sentence(e.message)); busy(btn, false, 'Next'); }
+}
+
+async function install() {
+  go(3);
+  show('err3', '');
+  document.getElementById('progress').classList.remove('hidden');
+  document.getElementById('retry3').classList.add('hidden');
+  try {
+    const r = await api('install', form());
+    document.getElementById('doneEmail').textContent = r.email;
+    document.getElementById('donePrinter').textContent = r.printer;
+    document.getElementById('statusline').innerHTML = '';
+    if (r.statusUrl) {
+      const s = document.getElementById('statusline');
+      s.append('See what printed, from this computer or a phone on the same Wi-Fi: ');
+      const a = document.createElement('a');
+      a.href = r.statusUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'status page';
+      s.append(a);
+    }
+    go(4);
+  } catch (e) {
+    document.getElementById('progress').classList.add('hidden');
+    show('err3', sentence(e.message));
+    document.getElementById('retry3').classList.remove('hidden');
+  }
+}
+
+async function testPrint() {
+  const btn = document.getElementById('testbtn');
+  show('err4', '');
+  document.getElementById('testok').classList.add('hidden');
+  busy(btn, true, 'Sending…');
+  try {
+    await api('test-print', {});
+    document.getElementById('testok').classList.remove('hidden');
+  } catch (e) { show('err4', sentence(e.message)); }
+  busy(btn, false, 'Print a test page');
+}
+
+async function finish() {
+  try { await api('close', {}); } catch (e) {}
+  go(5);
+  document.getElementById('bar').classList.add('hidden');
+  window.close();
+}
+
+(async () => {
+  try {
+    state = await api('state');
+  } catch (e) {
+    document.querySelector('[data-step="0"] .lead').textContent = e.message;
+    return;
+  }
+  document.getElementById('foot').textContent = 'Print Agent ' + state.version + (state.computer ? ' · ' + state.computer : '');
+  renderPrinters();
+  const c = state.current;
+  if (c.email) {
+    document.querySelector('[data-step="0"] h2').textContent = 'Print Agent is already set up';
+    document.querySelector('[data-step="0"] .lead').textContent = 'Emails to ' + c.email + ' print on ' + (c.printerIp || c.printer) + '. Go through the steps to check or change the settings.';
+    document.querySelector('[data-step="0"] .primary').textContent = 'Change settings';
+    document.getElementById('email').value = c.email;
+    document.getElementById('senders').value = c.allowedSenders || '';
+    if (c.hasPassword) {
+      document.getElementById('password').placeholder = 'Saved. Leave empty to keep it';
+      document.getElementById('pwhint').textContent = 'The app password is saved. Type a new one only if it changed.';
+    }
+    if (c.printerIp) {
+      choose('__ip__');
+      document.getElementById('ip').value = c.printerIp;
+    } else if (c.printer && state.printers.some(p => p.name === c.printer)) {
+      choose(c.printer);
+    }
+  }
+  go(0);
+})();
+</script>
+</body>
+</html>
