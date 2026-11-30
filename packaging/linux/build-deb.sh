@@ -27,4 +27,4 @@ Description: Prints PDF, JPG and PNG files emailed to a mailbox
  on a printer of this computer. After installing, open "Print Agent" from the
  applications menu to choose the printer and the mailbox.
 CONTROL
-dpkg-deb --root-owner-group --build "$root" "$out"
+dpkg-deb -Zxz --root-owner-group --build "$root" "$out"

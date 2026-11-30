@@ -171,7 +171,7 @@ func (w *setupWizard) handler() http.Handler {
 		if c.PrinterIP != "" {
 			printer = "Network printer " + c.PrinterIP
 		}
-		return map[string]string{"printer": printer, "email": c.Email, "statusUrl": statusURL(c)}, nil
+		return map[string]string{"printer": printer, "email": c.Email, "folder": mailFolder(c), "statusUrl": statusURL(c)}, nil
 	})
 	api("POST /api/setup/test-print", func(*http.Request) (any, error) {
 		c, err := loadConfig()
@@ -197,6 +197,7 @@ type setupInput struct {
 	Email          string `json:"email"`
 	Password       string `json:"password"` // "" keeps the saved one for the same mailbox
 	AllowedSenders string `json:"allowedSenders"`
+	Folder         string `json:"folder"` // Gmail label / mail folder; "" = INBOX
 }
 
 func decodeSetup(r *http.Request, in *setupInput) error {
@@ -207,6 +208,10 @@ func decodeSetup(r *http.Request, in *setupInput) error {
 	in.PrinterIP = strings.TrimSpace(in.PrinterIP)
 	in.Email = strings.TrimSpace(in.Email)
 	in.Password = strings.TrimSpace(in.Password)
+	in.Folder = strings.TrimSpace(in.Folder)
+	if strings.EqualFold(in.Folder, "INBOX") {
+		in.Folder = ""
+	}
 	return nil
 }
 
@@ -227,6 +232,7 @@ func (in setupInput) config() (*Config, error) {
 		IMAPHost:       firstOf(ifThen(same, old.IMAPHost), guessIMAPHost(in.Email)),
 		PrinterIP:      in.PrinterIP,
 		PrinterName:    ifThen(in.PrinterIP == "", in.Printer),
+		Folder:         in.Folder,
 		AllowedSenders: splitList(in.AllowedSenders),
 		PollSeconds:    15,
 		SMTPHost:       ifThen(same, old.SMTPHost),
@@ -275,6 +281,8 @@ func friendlyMailboxError(c *Config, err error) error {
 		return errors.New("couldn't reach the mail server. Check that this computer is connected to the internet")
 	case strings.Contains(msg, "login failed"):
 		return fmt.Errorf("the email or app password is wrong. %s", loginHint(c))
+	case strings.Contains(msg, "no folder or label"):
+		return fmt.Errorf("there is no label called %q in this mailbox. Type it exactly as Gmail shows it on the left, or leave it empty to use the Inbox", mailFolder(c))
 	}
 	return fmt.Errorf("couldn't open the mailbox: %s. %s", msg, loginHint(c))
 }
@@ -345,6 +353,7 @@ func setupState() map[string]any {
 			"printer":        c.PrinterName,
 			"printerIp":      c.PrinterIP,
 			"allowedSenders": strings.Join(c.AllowedSenders, ", "),
+			"folder":         c.Folder,
 		}
 	}
 	host, _ := os.Hostname()

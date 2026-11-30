@@ -29,6 +29,13 @@ Print Agent then starts by itself whenever the computer turns on. To change the 
 **Print Agent** from the Start menu: the same setup page opens with the saved settings. On macOS,
 `print-agent setup` opens the same page.
 
+## Watching a Gmail label instead of the Inbox
+
+If a Gmail filter moves the print emails to a label (for example **sales**, with "Skip the Inbox"), tell
+Print Agent to watch that label: type it in the setup page's **Gmail label** box, or run
+`print-agent install --folder sales`. Type the label exactly as Gmail shows it; a label inside another
+one is written `Parent/Child`. Only emails that arrive in the label after this are printed.
+
 ## Install on Linux without a terminal (Ubuntu, Debian, Linux Mint)
 
 1. Download **PrintAgentSetup-linux-amd64.deb** (Raspberry Pi: `PrintAgentSetup-linux-arm64.deb`):

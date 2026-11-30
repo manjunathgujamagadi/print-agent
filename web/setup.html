@@ -162,6 +162,10 @@ button:disabled { opacity: .55; cursor: default; }
       </ol>
     </details>
 
+    <label class="field" for="folder">Gmail label (folder) to watch <small>(optional)</small></label>
+    <input type="text" id="folder" placeholder="e.g. sales" autocomplete="off">
+    <div class="hint">If a Gmail filter puts the print emails under a label (for example <b>sales</b>), type that label here exactly as Gmail shows it on the left. Leave empty to watch the Inbox.</div>
+
     <label class="field" for="senders">Only print emails from <small>(optional)</small></label>
     <input type="text" id="senders" placeholder="e.g. orders@kruise.com, owner@gmail.com" autocomplete="off">
     <div class="hint">Leave empty to print attachments from anyone. Separate several addresses with commas.</div>
@@ -195,6 +199,7 @@ button:disabled { opacity: .55; cursor: default; }
     <p class="lead">Print Agent is running. It checks the mailbox every 15 seconds and starts by itself when this computer turns on.</p>
     <div class="summary">
       <div><span>Emails sent to</span><b id="doneEmail"></b></div>
+      <div><span>Label / folder</span><b id="doneFolder"></b></div>
       <div><span>Print on</span><b id="donePrinter"></b></div>
     </div>
     <p>Try it: click <b>Print a test page</b>, or email a PDF to the address above.</p>
@@ -254,6 +259,7 @@ function form() {
     email: document.getElementById('email').value.trim(),
     password: document.getElementById('password').value.replace(/\s+/g, ''),
     allowedSenders: document.getElementById('senders').value,
+    folder: document.getElementById('folder').value.trim(),
   };
 }
 
@@ -324,6 +330,7 @@ async function install() {
     const r = await api('install', form());
     document.getElementById('doneEmail').textContent = r.email;
     document.getElementById('donePrinter').textContent = r.printer;
+    document.getElementById('doneFolder').textContent = r.folder === 'INBOX' ? 'Inbox' : r.folder;
     document.getElementById('statusline').innerHTML = '';
     if (r.statusUrl) {
       const s = document.getElementById('statusline');
@@ -376,6 +383,7 @@ async function finish() {
     document.querySelector('[data-step="0"] .primary').textContent = 'Change settings';
     document.getElementById('email').value = c.email;
     document.getElementById('senders').value = c.allowedSenders || '';
+    document.getElementById('folder').value = c.folder || '';
     if (c.hasPassword) {
       document.getElementById('password').placeholder = 'Saved. Leave empty to keep it';
       document.getElementById('pwhint').textContent = 'The app password is saved. Type a new one only if it changed.';

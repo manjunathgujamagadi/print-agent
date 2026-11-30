@@ -12,7 +12,8 @@ type Config struct {
 	Password       string   `json:"password"`
 	IMAPHost       string   `json:"imap_host"`
 	PrinterIP      string   `json:"printer_ip"`
-	PrinterName    string   `json:"printer_name"` // OS print queue created for PrinterIP
+	PrinterName    string   `json:"printer_name"`     // OS print queue created for PrinterIP
+	Folder         string   `json:"folder,omitempty"` // mail folder / Gmail label to watch; "" = INBOX
 	AllowedSenders []string `json:"allowed_senders"`
 	PollSeconds    int      `json:"poll_seconds"`
 	SMTPHost       string   `json:"smtp_host,omitempty"`         // for status replies; default from IMAPHost
@@ -24,6 +25,25 @@ type Config struct {
 }
 
 const defaultStatusPort = 8631
+
+// mailFolder is the folder the agent watches: the inbox unless another folder
+// (for Gmail, a label such as "sales") is set.
+func mailFolder(c *Config) string {
+	if f := strings.TrimSpace(c.Folder); f != "" && !strings.EqualFold(f, "INBOX") {
+		return f
+	}
+	return "INBOX"
+}
+
+// stateKey is where the last email handled is remembered: per mailbox, and per
+// folder, since each folder numbers its emails separately.
+func stateKey(c *Config) string {
+	key := strings.ToLower(c.Email)
+	if f := mailFolder(c); f != "INBOX" {
+		key += "#" + f
+	}
+	return key
+}
 
 // mailboxState remembers the last email handled, so each email prints once
 // and emails already in the inbox at setup time are never printed.
@@ -73,9 +93,9 @@ func configDir() string {
 	return filepath.Join(dir, "print-agent")
 }
 
-func configPath() string { return filepath.Join(configDir(), "config.json") }
-func statePath() string  { return filepath.Join(configDir(), "state.json") }
-func logPath() string    { return filepath.Join(configDir(), "agent.log") }
+func configPath() string  { return filepath.Join(configDir(), "config.json") }
+func statePath() string   { return filepath.Join(configDir(), "state.json") }
+func logPath() string     { return filepath.Join(configDir(), "agent.log") }
 func historyPath() string { return filepath.Join(configDir(), "history.json") }
 
 func loadConfig() (*Config, error) {

@@ -141,3 +141,26 @@ func TestSetupCloses(t *testing.T) {
 }
 
 func toJSON(v any) string { b, _ := json.Marshal(v); return string(b) }
+
+func TestWatchesTheChosenFolder(t *testing.T) {
+	inbox := &Config{Email: "Shop@Gmail.com"}
+	sales := &Config{Email: "Shop@Gmail.com", Folder: "sales"}
+	if mailFolder(inbox) != "INBOX" || mailFolder(&Config{Folder: "inbox"}) != "INBOX" || mailFolder(sales) != "sales" {
+		t.Fatal("folder")
+	}
+	// Each folder numbers its emails separately, so each has its own place in state.json;
+	// the inbox keeps the key older versions used.
+	if stateKey(inbox) != "shop@gmail.com" || stateKey(sales) != "shop@gmail.com#sales" {
+		t.Fatalf("keys %q %q", stateKey(inbox), stateKey(sales))
+	}
+
+	w, installed := fakeSetup(t)
+	code, out := call(w, "POST", "/api/setup/install", "tok", `{"printer":"HP LaserJet","email":"shop@gmail.com","password":"good","folder":" sales "}`)
+	if code != 200 || out["folder"] != "sales" || (*installed)[0].Folder != "sales" {
+		t.Fatalf("%d %v %+v", code, out, (*installed)[0])
+	}
+	code, out = call(w, "POST", "/api/setup/install", "tok", `{"printer":"HP LaserJet","email":"shop@gmail.com","folder":"INBOX"}`)
+	if code != 200 || out["folder"] != "INBOX" || (*installed)[1].Folder != "" {
+		t.Fatalf("%d %v", code, out)
+	}
+}

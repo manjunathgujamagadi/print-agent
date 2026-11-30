@@ -33,6 +33,7 @@ Install options (otherwise you are asked):
                            as listed by "print-agent printers"
   --printer-ip IP          Or: a network printer's IP address, e.g. 192.168.1.50
   --imap-host HOST         Mail server (auto-detected for Gmail, Yahoo, Zoho)
+  --folder NAME            Folder or Gmail label to watch, e.g. sales (default INBOX)
   --allowed-senders LIST   Comma-separated senders allowed to print (default: anyone)
   --poll-seconds N         How often to check the mailbox (default 15)
   --no-replies             Don't email senders whether their file printed

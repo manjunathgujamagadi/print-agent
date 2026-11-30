@@ -22,6 +22,7 @@ func cmdInstall(args []string) error {
 	printerIP := fs.String("printer-ip", "", "")
 	printerName := fs.String("printer", "", "")
 	imapHost := fs.String("imap-host", "", "")
+	folder := fs.String("folder", "", "")
 	allowed := fs.String("allowed-senders", "", "")
 	poll := fs.Int("poll-seconds", 0, "")
 	smtpHostFlag := fs.String("smtp-host", "", "")
@@ -58,6 +59,10 @@ func cmdInstall(args []string) error {
 	sameMailbox := strings.EqualFold(c.Email, old.Email)
 	c.Password = in.askSecret("App password", *password, ifThen(sameMailbox, old.Password))
 	c.IMAPHost = firstOf(*imapHost, ifThen(sameMailbox, old.IMAPHost), guessIMAPHost(c.Email))
+	c.Folder = in.ask("Folder or Gmail label to watch (Enter = INBOX)", *folder, ifThen(sameMailbox, old.Folder))
+	if strings.EqualFold(c.Folder, "INBOX") {
+		c.Folder = ""
+	}
 	senders := strings.Join(old.AllowedSenders, ", ")
 	if given["allowed-senders"] {
 		senders = *allowed
@@ -96,7 +101,7 @@ func cmdInstall(args []string) error {
 		fmt.Println("✗")
 		return fmt.Errorf("%v\n  %s", err, loginHint(c))
 	}
-	fmt.Printf("✓ (%d emails already there will not be printed)\n", n)
+	fmt.Printf("✓ (%s: %d emails already there will not be printed)\n", mailFolder(c), n)
 
 	if c.PrinterIP != "" {
 		step("Checking printer " + c.PrinterIP)
@@ -228,7 +233,7 @@ func cmdStatus() error {
 	if len(c.AllowedSenders) > 0 {
 		senders = strings.Join(c.AllowedSenders, ", ")
 	}
-	fmt.Printf("Mailbox    : %s (%s)\n", c.Email, c.IMAPHost)
+	fmt.Printf("Mailbox    : %s (%s), folder %s\n", c.Email, c.IMAPHost, mailFolder(c))
 	printer := c.PrinterName
 	if c.PrinterIP != "" {
 		printer = c.PrinterIP + " (" + c.PrinterName + ")"

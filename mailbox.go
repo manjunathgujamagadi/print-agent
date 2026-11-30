@@ -59,16 +59,16 @@ func connect(c *Config) (*client.Client, error) {
 	return cl, nil
 }
 
-// checkMailbox logs in and returns the number of emails in the inbox.
+// checkMailbox logs in and returns the number of emails in the watched folder.
 func checkMailbox(c *Config) (uint32, error) {
 	cl, err := connect(c)
 	if err != nil {
 		return 0, err
 	}
 	defer cl.Logout()
-	mbox, err := cl.Select("INBOX", true)
+	mbox, err := cl.Select(mailFolder(c), true)
 	if err != nil {
-		return 0, err
+		return 0, folderError(c, err)
 	}
 	return mbox.Messages, nil
 }
@@ -79,12 +79,12 @@ func pollOnce(c *Config, st map[string]mailboxState) error {
 		return err
 	}
 	defer cl.Logout()
-	mbox, err := cl.Select("INBOX", true) // read-only: emails stay unread
+	mbox, err := cl.Select(mailFolder(c), true) // read-only: emails stay unread
 	if err != nil {
-		return err
+		return folderError(c, err)
 	}
 
-	key := strings.ToLower(c.Email)
+	key := stateKey(c)
 	s, known := st[key]
 	if !known || s.UIDValidity != mbox.UidValidity {
 		// First run for this mailbox: skip everything already in it.
@@ -93,7 +93,7 @@ func pollOnce(c *Config, st map[string]mailboxState) error {
 			last = mbox.UidNext - 1
 		}
 		st[key] = mailboxState{UIDValidity: mbox.UidValidity, LastUID: last}
-		log.Printf("Watching %s: ignoring %d emails already in the inbox", c.Email, mbox.Messages)
+		log.Printf("Watching %s (%s): ignoring %d emails already there", c.Email, mailFolder(c), mbox.Messages)
 		return saveState(st)
 	}
 	if mbox.UidNext > 0 && mbox.UidNext <= s.LastUID+1 {
@@ -126,6 +126,14 @@ func pollOnce(c *Config, st map[string]mailboxState) error {
 		}
 	}
 	return nil
+}
+
+// folderError explains a folder that can't be opened (usually a label name typed differently).
+func folderError(c *Config, err error) error {
+	if f := mailFolder(c); f != "INBOX" {
+		return fmt.Errorf("no folder or label called %q in %s (check the spelling and capitals; for Gmail, labels inside another label are written like Parent/Child): %v", f, c.Email, err)
+	}
+	return err
 }
 
 func fetchAndPrint(cl *client.Client, c *Config, uid uint32) error {
