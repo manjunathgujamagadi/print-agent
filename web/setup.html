@@ -106,7 +106,7 @@ button:disabled { opacity: .55; cursor: default; }
       <div><span class="num">2</span><div><b>Enter the shop's email address</b><span>And its app password (we'll show you how to get one).</span></div></div>
       <div><span class="num">3</span><div><b>Done</b><span>Print Agent starts by itself every time this computer turns on.</span></div></div>
     </div>
-    <div class="actions"><span></span><button class="primary" onclick="go(1)">Start</button></div>
+    <div class="actions"><span></span><button class="primary" id="startbtn" onclick="go(1)" disabled><span class="spin"></span>Looking for printers…</button></div>
   </section>
 
   <!-- 2. Printer -->
@@ -302,11 +302,18 @@ function renderPrinters() {
     label.querySelector('span').textContent = p.connection === 'USB' ? 'Connected by USB cable' : p.connection.startsWith('network') ? 'On the network' + p.connection.slice(7) : p.connection;
     box.appendChild(label);
   }
-  document.querySelectorAll('.choice').forEach(c => c.addEventListener('click', () => choose(c.querySelector('input').value)));
 }
+
+// One handler for every printer card, the "Network printer" one included, working from the
+// first moment (the printer list arrives a few seconds later on Windows).
+document.addEventListener('change', e => {
+  if (e.target.name === 'printer') choose(e.target.value);
+});
 
 async function checkPrinter() {
   show('err1', '');
+  const ticked = document.querySelector('input[name=printer]:checked');
+  if (ticked && ticked.value !== chosen) choose(ticked.value);
   if (!chosen) return show('err1', 'Choose your printer first.');
   const btn = document.getElementById('next1');
   busy(btn, true, 'Checking the printer…');
@@ -382,16 +389,23 @@ async function finish() {
     state = await api('state');
   } catch (e) {
     document.querySelector('[data-step="0"] .lead').textContent = e.message;
+    const start = document.getElementById('startbtn');
+    start.disabled = false;
+    start.textContent = 'Try again';
+    start.onclick = () => location.reload();
     return;
   }
   if (state.os && state.os !== 'windows') document.querySelectorAll('.menuname').forEach(e => { e.textContent = 'applications menu'; });
   document.getElementById('foot').textContent = 'Print Agent ' + state.version + (state.computer ? ' · ' + state.computer : '');
   renderPrinters();
+  const start = document.getElementById('startbtn');
+  start.disabled = false;
+  start.textContent = 'Start';
   const c = state.current;
   if (c.email) {
     document.querySelector('[data-step="0"] h2').textContent = 'Print Agent is already set up';
     document.querySelector('[data-step="0"] .lead').textContent = 'Emails to ' + c.email + ' print on ' + (c.printerIp || c.printer) + '. Go through the steps to check or change the settings.';
-    document.querySelector('[data-step="0"] .primary').textContent = 'Change settings';
+    start.textContent = 'Change settings';
     document.getElementById('email').value = c.email;
     document.getElementById('senders').value = c.allowedSenders || '';
     document.getElementById('folder').value = c.folder || '';
