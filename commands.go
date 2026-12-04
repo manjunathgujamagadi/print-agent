@@ -59,10 +59,11 @@ func cmdInstall(args []string) error {
 	sameMailbox := strings.EqualFold(c.Email, old.Email)
 	c.Password = in.askSecret("App password", *password, ifThen(sameMailbox, old.Password))
 	c.IMAPHost = firstOf(*imapHost, ifThen(sameMailbox, old.IMAPHost), guessIMAPHost(c.Email))
-	c.Folder = in.ask("Print emails from which folder? Gmail label, e.g. sales (Enter = Inbox)", *folder, ifThen(sameMailbox, old.Folder))
-	if strings.EqualFold(c.Folder, "INBOX") {
-		c.Folder = ""
+	currentFolder := ""
+	if sameMailbox && old.Email != "" {
+		currentFolder = mailFolder(old) // keep what an earlier setup watches
 	}
+	c.Folder = normalizeFolder(in.ask(fmt.Sprintf("Print emails from which Gmail label? (Enter = %s, type inbox for the Inbox)", DefaultFolder), *folder, currentFolder))
 	senders := strings.Join(old.AllowedSenders, ", ")
 	if given["allowed-senders"] {
 		senders = *allowed

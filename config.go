@@ -26,8 +26,26 @@ type Config struct {
 
 const defaultStatusPort = 8631
 
-// mailFolder is the folder the agent watches: the inbox unless another folder
-// (for Gmail, a label such as "sales") is set.
+// DefaultFolder is the Gmail label a new setup watches when the folder box is
+// left empty: the Kruise sale emails are filed under it by a Gmail filter.
+const DefaultFolder = "sales"
+
+// normalizeFolder turns what was typed in setup into the folder to save:
+// empty means DefaultFolder, "inbox" (any capitals) the Inbox, anything else
+// that label or folder.
+func normalizeFolder(typed string) string {
+	f := strings.TrimSpace(typed)
+	switch {
+	case f == "":
+		return DefaultFolder
+	case strings.EqualFold(f, "INBOX"):
+		return "INBOX"
+	}
+	return f
+}
+
+// mailFolder is the folder the agent watches. Settings saved by older versions
+// have no folder: they keep watching the Inbox.
 func mailFolder(c *Config) string {
 	if f := strings.TrimSpace(c.Folder); f != "" && !strings.EqualFold(f, "INBOX") {
 		return f

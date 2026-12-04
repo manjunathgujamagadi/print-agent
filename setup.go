@@ -197,7 +197,7 @@ type setupInput struct {
 	Email          string `json:"email"`
 	Password       string `json:"password"` // "" keeps the saved one for the same mailbox
 	AllowedSenders string `json:"allowedSenders"`
-	Folder         string `json:"folder"` // Gmail label / mail folder; "" = INBOX
+	Folder         string `json:"folder"` // Gmail label / mail folder; "" = DefaultFolder, "inbox" = the Inbox
 }
 
 func decodeSetup(r *http.Request, in *setupInput) error {
@@ -208,10 +208,7 @@ func decodeSetup(r *http.Request, in *setupInput) error {
 	in.PrinterIP = strings.TrimSpace(in.PrinterIP)
 	in.Email = strings.TrimSpace(in.Email)
 	in.Password = strings.TrimSpace(in.Password)
-	in.Folder = strings.TrimSpace(in.Folder)
-	if strings.EqualFold(in.Folder, "INBOX") {
-		in.Folder = ""
-	}
+	in.Folder = normalizeFolder(in.Folder)
 	return nil
 }
 
@@ -282,7 +279,7 @@ func friendlyMailboxError(c *Config, err error) error {
 	case strings.Contains(msg, "login failed"):
 		return fmt.Errorf("the email or app password is wrong. %s", loginHint(c))
 	case strings.Contains(msg, "no folder or label"):
-		return fmt.Errorf("there is no label called %q in this mailbox. Type it exactly as Gmail shows it on the left, or leave it empty to use the Inbox", mailFolder(c))
+		return fmt.Errorf("there is no label called %q in this mailbox. Type it exactly as Gmail shows it on the left, or type inbox to print from the Inbox", mailFolder(c))
 	}
 	return fmt.Errorf("couldn't open the mailbox: %s. %s", msg, loginHint(c))
 }
@@ -353,7 +350,7 @@ func setupState() map[string]any {
 			"printer":        c.PrinterName,
 			"printerIp":      c.PrinterIP,
 			"allowedSenders": strings.Join(c.AllowedSenders, ", "),
-			"folder":         c.Folder,
+			"folder":         mailFolder(c),
 		}
 	}
 	host, _ := os.Hostname()

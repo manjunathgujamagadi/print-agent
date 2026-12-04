@@ -29,12 +29,17 @@ Print Agent then starts by itself whenever the computer turns on. To change the 
 **Print Agent** from the Start menu: the same setup page opens with the saved settings. On macOS,
 `print-agent setup` opens the same page.
 
-## Watching a Gmail label instead of the Inbox
+## Which folder is printed: the "sales" label by default
 
-If a Gmail filter moves the print emails to a label (for example **sales**, with "Skip the Inbox"), tell
-Print Agent to watch that label: type it in the setup page's **Gmail label** box, or run
-`print-agent install --folder sales`. Type the label exactly as Gmail shows it; a label inside another
-one is written `Parent/Child`. Only emails that arrive in the label after this are printed.
+A new setup prints the emails under the Gmail label **sales** (where a Gmail filter files the Kruise sale
+emails). In the setup page's folder box, or with `print-agent install --folder NAME`:
+
+- leave it empty: the **sales** label
+- type `inbox`: the Inbox
+- type any other label exactly as Gmail shows it (a label inside another one is written `Parent/Child`)
+
+Only that one folder is printed, and only emails that arrive in it after setup. Settings saved by versions
+before 0.6.0 keep watching the Inbox until the setup is run again.
 
 ## Install on Linux without a terminal (Ubuntu, Debian, Linux Mint)
 

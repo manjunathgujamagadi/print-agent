@@ -165,12 +165,12 @@ button:disabled { opacity: .55; cursor: default; }
       </ol>
     </details>
 
-    <label class="field" for="folder">Print emails from which folder? <small>(leave empty = Inbox)</small></label>
-    <input type="text" id="folder" placeholder="Inbox (or type a Gmail label, e.g. sales)" autocomplete="off" oninput="folderNote()">
+    <label class="field" for="folder">Print emails from which folder? <small>(leave empty = sales)</small></label>
+    <input type="text" id="folder" placeholder="sales (or type inbox, or another Gmail label)" autocomplete="off" oninput="folderNote()">
     <div class="folder-note" id="folderNote"></div>
-    <div class="hint">Leave it <b>empty</b> to print emails that arrive in the <b>Inbox</b>.
-      If a Gmail filter moves the print emails to a label (for example <b>sales</b>), type that label exactly as Gmail
-      shows it on the left. Then only emails under that label print, and the Inbox is not printed.</div>
+    <div class="hint">Leave it <b>empty</b> to print the emails under the Gmail label <b>sales</b> (where the Kruise sale
+      emails are filed). Type <b>inbox</b> to print emails that arrive in the Inbox instead, or type another Gmail label
+      exactly as Gmail shows it on the left. Only that one folder is printed.</div>
 
     <label class="field" for="senders">Only print emails from <small>(optional)</small></label>
     <input type="text" id="senders" placeholder="e.g. orders@kruise.com, owner@gmail.com" autocomplete="off">
@@ -271,9 +271,9 @@ function form() {
 
 function folderNote() {
   const f = document.getElementById('folder').value.trim();
-  document.getElementById('folderNote').textContent = !f || f.toLowerCase() === 'inbox'
+  document.getElementById('folderNote').textContent = f.toLowerCase() === 'inbox'
     ? 'Will print: emails in the Inbox'
-    : 'Will print: only emails under the Gmail label "' + f + '"';
+    : 'Will print: only emails under the Gmail label "' + (f || 'sales') + '"';
 }
 
 function choose(value) {
@@ -425,7 +425,7 @@ async function finish() {
     start.textContent = 'Change settings';
     document.getElementById('email').value = c.email;
     document.getElementById('senders').value = c.allowedSenders || '';
-    document.getElementById('folder').value = c.folder || '';
+    document.getElementById('folder').value = c.folder === 'INBOX' ? 'inbox' : (c.folder || '');
     folderNote();
     if (c.hasPassword) {
       document.getElementById('password').placeholder = 'Saved. Leave empty to keep it';

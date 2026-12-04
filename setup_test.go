@@ -143,24 +143,39 @@ func TestSetupCloses(t *testing.T) {
 func toJSON(v any) string { b, _ := json.Marshal(v); return string(b) }
 
 func TestWatchesTheChosenFolder(t *testing.T) {
-	inbox := &Config{Email: "Shop@Gmail.com"}
+	inbox := &Config{Email: "Shop@Gmail.com", Folder: "INBOX"}
 	sales := &Config{Email: "Shop@Gmail.com", Folder: "sales"}
-	if mailFolder(inbox) != "INBOX" || mailFolder(&Config{Folder: "inbox"}) != "INBOX" || mailFolder(sales) != "sales" {
+	// Settings saved by older versions have no folder: they keep watching the Inbox.
+	if mailFolder(&Config{}) != "INBOX" || mailFolder(inbox) != "INBOX" || mailFolder(&Config{Folder: "inbox"}) != "INBOX" || mailFolder(sales) != "sales" {
 		t.Fatal("folder")
 	}
 	// Each folder numbers its emails separately, so each has its own place in state.json;
 	// the inbox keeps the key older versions used.
-	if stateKey(inbox) != "shop@gmail.com" || stateKey(sales) != "shop@gmail.com#sales" {
+	if stateKey(inbox) != "shop@gmail.com" || stateKey(&Config{Email: "shop@gmail.com"}) != "shop@gmail.com" || stateKey(sales) != "shop@gmail.com#sales" {
 		t.Fatalf("keys %q %q", stateKey(inbox), stateKey(sales))
+	}
+	// What is typed in setup: empty means the sales label, inbox the Inbox, anything else that label.
+	for typed, want := range map[string]string{"": "sales", "  ": "sales", "inbox": "INBOX", "INBOX": "INBOX", " Orders ": "Orders", "Sales/2026": "Sales/2026"} {
+		if got := normalizeFolder(typed); got != want {
+			t.Errorf("normalizeFolder(%q) = %q, want %q", typed, got, want)
+		}
 	}
 
 	w, installed := fakeSetup(t)
-	code, out := call(w, "POST", "/api/setup/install", "tok", `{"printer":"HP LaserJet","email":"shop@gmail.com","password":"good","folder":" sales "}`)
-	if code != 200 || out["folder"] != "sales" || (*installed)[0].Folder != "sales" {
-		t.Fatalf("%d %v %+v", code, out, (*installed)[0])
+	cases := []struct{ folder, saved string }{
+		{``, "sales"},
+		{`"folder":" sales ",`, "sales"},
+		{`"folder":"inbox",`, "INBOX"},
+		{`"folder":"orders",`, "orders"},
 	}
-	code, out = call(w, "POST", "/api/setup/install", "tok", `{"printer":"HP LaserJet","email":"shop@gmail.com","folder":"INBOX"}`)
-	if code != 200 || out["folder"] != "INBOX" || (*installed)[1].Folder != "" {
-		t.Fatalf("%d %v", code, out)
+	for i, c := range cases {
+		code, out := call(w, "POST", "/api/setup/install", "tok", `{`+c.folder+`"printer":"HP LaserJet","email":"shop@gmail.com","password":"good"}`)
+		if code != 200 || out["folder"] != c.saved || (*installed)[i].Folder != c.saved {
+			t.Fatalf("%s: %d %v %+v", c.folder, code, out, (*installed)[i])
+		}
+	}
+	// Opened again: the saved folder is shown.
+	if _, out := call(w, "GET", "/api/setup/state", "tok", ""); !strings.Contains(toJSON(out["current"]), `"folder":"orders"`) {
+		t.Fatalf("state: %v", out["current"])
 	}
 }
