@@ -59,7 +59,7 @@ func cmdInstall(args []string) error {
 	sameMailbox := strings.EqualFold(c.Email, old.Email)
 	c.Password = in.askSecret("App password", *password, ifThen(sameMailbox, old.Password))
 	c.IMAPHost = firstOf(*imapHost, ifThen(sameMailbox, old.IMAPHost), guessIMAPHost(c.Email))
-	c.Folder = in.ask("Folder or Gmail label to watch (Enter = INBOX)", *folder, ifThen(sameMailbox, old.Folder))
+	c.Folder = in.ask("Print emails from which folder? Gmail label, e.g. sales (Enter = Inbox)", *folder, ifThen(sameMailbox, old.Folder))
 	if strings.EqualFold(c.Folder, "INBOX") {
 		c.Folder = ""
 	}

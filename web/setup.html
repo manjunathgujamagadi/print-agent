@@ -61,6 +61,7 @@ details li { margin: 4px 0; }
 a { color: var(--brand-dark); font-weight: 600; }
 
 .error { display: flex; gap: 10px; background: var(--bad-soft); color: var(--bad); border-radius: 12px; padding: 12px 14px; margin-top: 18px; font-weight: 500; }
+.folder-note { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-dark); font-size: 14px; font-weight: 600; }
 .okbox { display: flex; gap: 10px; background: var(--ok-soft); color: var(--ok); border-radius: 12px; padding: 12px 14px; margin-top: 18px; font-weight: 500; }
 
 .actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 26px; flex-wrap: wrap; }
@@ -162,9 +163,12 @@ button:disabled { opacity: .55; cursor: default; }
       </ol>
     </details>
 
-    <label class="field" for="folder">Gmail label (folder) to watch <small>(optional)</small></label>
-    <input type="text" id="folder" placeholder="e.g. sales" autocomplete="off">
-    <div class="hint">If a Gmail filter puts the print emails under a label (for example <b>sales</b>), type that label here exactly as Gmail shows it on the left. Leave empty to watch the Inbox.</div>
+    <label class="field" for="folder">Print emails from which folder? <small>(leave empty = Inbox)</small></label>
+    <input type="text" id="folder" placeholder="Inbox (or type a Gmail label, e.g. sales)" autocomplete="off" oninput="folderNote()">
+    <div class="folder-note" id="folderNote"></div>
+    <div class="hint">Leave it <b>empty</b> to print emails that arrive in the <b>Inbox</b>.
+      If a Gmail filter moves the print emails to a label (for example <b>sales</b>), type that label exactly as Gmail
+      shows it on the left. Then only emails under that label print, and the Inbox is not printed.</div>
 
     <label class="field" for="senders">Only print emails from <small>(optional)</small></label>
     <input type="text" id="senders" placeholder="e.g. orders@kruise.com, owner@gmail.com" autocomplete="off">
@@ -199,7 +203,7 @@ button:disabled { opacity: .55; cursor: default; }
     <p class="lead">Print Agent is running. It checks the mailbox every 15 seconds and starts by itself when this computer turns on.</p>
     <div class="summary">
       <div><span>Emails sent to</span><b id="doneEmail"></b></div>
-      <div><span>Label / folder</span><b id="doneFolder"></b></div>
+      <div><span>From folder</span><b id="doneFolder"></b></div>
       <div><span>Print on</span><b id="donePrinter"></b></div>
     </div>
     <p>Try it: click <b>Print a test page</b>, or email a PDF to the address above.</p>
@@ -261,6 +265,13 @@ function form() {
     allowedSenders: document.getElementById('senders').value,
     folder: document.getElementById('folder').value.trim(),
   };
+}
+
+function folderNote() {
+  const f = document.getElementById('folder').value.trim();
+  document.getElementById('folderNote').textContent = !f || f.toLowerCase() === 'inbox'
+    ? 'Will print: emails in the Inbox'
+    : 'Will print: only emails under the Gmail label "' + f + '"';
 }
 
 function choose(value) {
@@ -330,7 +341,7 @@ async function install() {
     const r = await api('install', form());
     document.getElementById('doneEmail').textContent = r.email;
     document.getElementById('donePrinter').textContent = r.printer;
-    document.getElementById('doneFolder').textContent = r.folder === 'INBOX' ? 'Inbox' : r.folder;
+    document.getElementById('doneFolder').textContent = r.folder === 'INBOX' ? 'Inbox' : 'Gmail label "' + r.folder + '"';
     document.getElementById('statusline').innerHTML = '';
     if (r.statusUrl) {
       const s = document.getElementById('statusline');
@@ -384,6 +395,7 @@ async function finish() {
     document.getElementById('email').value = c.email;
     document.getElementById('senders').value = c.allowedSenders || '';
     document.getElementById('folder').value = c.folder || '';
+    folderNote();
     if (c.hasPassword) {
       document.getElementById('password').placeholder = 'Saved. Leave empty to keep it';
       document.getElementById('pwhint').textContent = 'The app password is saved. Type a new one only if it changed.';
@@ -395,6 +407,7 @@ async function finish() {
       choose(c.printer);
     }
   }
+  folderNote();
   go(0);
 })();
 </script>
