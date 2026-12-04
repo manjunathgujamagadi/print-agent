@@ -1,11 +1,14 @@
 package main
 
 import (
+	"encoding/base64"
+	"encoding/binary"
 	"fmt"
 	"net"
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 )
 
 // printerInfo is a printer installed on this computer (USB or network).
@@ -203,4 +206,26 @@ func findPrinter(printers []printerInfo, name string) (printerInfo, bool) {
 		}
 	}
 	return printerInfo{}, false
+}
+
+// Helpers for adding a Windows printer (printer_windows.go), here so they are tested everywhere.
+
+func accessDenied(out string) bool {
+	o := strings.ToLower(out)
+	return strings.Contains(o, "access was denied") || strings.Contains(o, "access is denied") || strings.Contains(o, "0x80070005")
+}
+
+func lastLine(out string) string {
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	return strings.TrimSpace(lines[len(lines)-1])
+}
+
+// encodedCommand is a PowerShell script for -EncodedCommand: UTF-16LE, base64.
+func encodedCommand(script string) string {
+	u := utf16.Encode([]rune(script))
+	b := make([]byte, len(u)*2)
+	for i, r := range u {
+		binary.LittleEndian.PutUint16(b[i*2:], r)
+	}
+	return base64.StdEncoding.EncodeToString(b)
 }

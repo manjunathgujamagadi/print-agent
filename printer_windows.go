@@ -29,23 +29,41 @@ func listPrinters() ([]printerInfo, error) {
 }
 
 // setupPrinter reuses a Windows printer already installed for this IP, or
-// adds one over IPP (Windows 11). Returns the Windows printer name.
+// adds one over IPP (Windows 10/11). Adding a printer needs administrator
+// rights: when Windows refuses, it asks for them with the usual "Do you want to
+// allow…" box, then checks the printer is there. Returns the printer's name.
 func setupPrinter(ip string) (string, error) {
-	script := fmt.Sprintf(`
+	find := fmt.Sprintf(`
 $ip = '%s'; $name = '%s'
 $ports = Get-PrinterPort | Where-Object { $_.PrinterHostAddress -eq $ip -or $_.Name -like "*$ip*" } | ForEach-Object Name
-$existing = Get-Printer | Where-Object { $ports -contains $_.PortName -or $_.PortName -like "*$ip*" } | Select-Object -First 1
-if ($existing) { $existing.Name; exit 0 }
-Add-Printer -Name $name -IppURL "http://${ip}:631/ipp/print" -ErrorAction Stop
-$name`, ip, queueName)
-	out, err := powershell(script)
-	if err != nil || out == "" {
-		return "", fmt.Errorf("could not add the printer automatically (%s).\n"+
-			"  Add it once in Windows: Settings > Bluetooth & devices > Printers & scanners > Add device\n"+
-			"  (or 'Add manually' with IP %s), then run the install command again and choose it from the list", out, ip)
+$existing = Get-Printer | Where-Object { $ports -contains $_.PortName -or $_.PortName -like "*$ip*" -or $_.Name -eq $name } | Select-Object -First 1
+if ($existing) { $existing.Name }`, psQuote(ip), queueName)
+	if out, err := powershell(find); err == nil && out != "" {
+		return lastLine(out), nil
 	}
-	lines := strings.Split(out, "\n")
-	return strings.TrimSpace(lines[len(lines)-1]), nil
+
+	add := fmt.Sprintf(`Add-Printer -Name '%s' -IppURL 'http://%s:631/ipp/print' -ErrorAction Stop`, queueName, psQuote(ip))
+	out, err := powershell(add)
+	if err != nil && accessDenied(out) {
+		// Ask Windows for administrator rights for this one command.
+		out, err = powershell(fmt.Sprintf(`$p = Start-Process powershell -Verb RunAs -Wait -PassThru -WindowStyle Hidden `+
+			`-ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','%s'
+exit $p.ExitCode`, encodedCommand(add)))
+		if err != nil && strings.Contains(strings.ToLower(out), "canceled by the user") {
+			return "", fmt.Errorf("Windows asked for permission to add the printer and it wasn't given. " +
+				"Click Try again, and click Yes when Windows asks \"Do you want to allow this app to make changes?\"")
+		}
+	}
+	if name, ferr := powershell(fmt.Sprintf(`(Get-Printer -Name '%s' -ErrorAction Stop).Name`, queueName)); ferr == nil && name != "" {
+		return lastLine(name), nil
+	}
+	reason := "Windows didn't add it"
+	if accessDenied(out) {
+		reason = "Windows needs an administrator to add printers on this computer"
+	}
+	return "", fmt.Errorf("couldn't add the printer at %s automatically (%s). Add it once yourself: Windows Settings > "+
+		"Bluetooth & devices > Printers & scanners > Add device (or 'Add manually' > 'Add a printer using an IP address' "+
+		"with %s). Then open this setup again and choose it from the list", ip, reason, ip)
 }
 
 // printFile prints through SumatraPDF and returns the file's name, which is

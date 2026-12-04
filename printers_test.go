@@ -63,3 +63,16 @@ func TestParsePrinterChoice(t *testing.T) {
 		}
 	}
 }
+
+func TestWindowsPrinterHelpers(t *testing.T) {
+	// "Add-Printer" as PowerShell's -EncodedCommand expects it: UTF-16LE, base64.
+	if got := encodedCommand("Add-Printer"); got != "QQBkAGQALQBQAHIAaQBuAHQAZQByAA==" {
+		t.Fatalf("encodedCommand = %s", got)
+	}
+	if !accessDenied("Add-Printer : Access was denied to the specified resource. HRESULT 0x80070005") || accessDenied("The RPC server is unavailable") {
+		t.Fatal("accessDenied")
+	}
+	if lastLine("WARNING: x\nPrintAgent\n") != "PrintAgent" {
+		t.Fatal("lastLine")
+	}
+}
