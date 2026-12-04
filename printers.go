@@ -229,3 +229,16 @@ func encodedCommand(script string) string {
 	}
 	return base64.StdEncoding.EncodeToString(b)
 }
+
+// firstLine is the first line of a PowerShell error, without its position details.
+func firstLine(out string) string {
+	line, _, _ := strings.Cut(strings.TrimSpace(out), "\n")
+	line = strings.TrimSpace(line)
+	if i := strings.Index(line, " At line:"); i > 0 {
+		line = line[:i]
+	}
+	if len(line) > 160 {
+		line = line[:160] + "…"
+	}
+	return line
+}

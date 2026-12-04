@@ -57,7 +57,10 @@ exit $p.ExitCode`, encodedCommand(add)))
 	if name, ferr := powershell(fmt.Sprintf(`(Get-Printer -Name '%s' -ErrorAction Stop).Name`, queueName)); ferr == nil && name != "" {
 		return lastLine(name), nil
 	}
-	reason := "Windows didn't add it"
+	reason := "Windows said: " + firstLine(out)
+	if out == "" {
+		reason = "Windows didn't add it"
+	}
 	if accessDenied(out) {
 		reason = "Windows needs an administrator to add printers on this computer"
 	}

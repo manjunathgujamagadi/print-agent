@@ -72,6 +72,9 @@ func TestWindowsPrinterHelpers(t *testing.T) {
 	if !accessDenied("Add-Printer : Access was denied to the specified resource. HRESULT 0x80070005") || accessDenied("The RPC server is unavailable") {
 		t.Fatal("accessDenied")
 	}
+	if got := firstLine("Add-Printer : The specified port does not exist. At line:1 char:1\n+ Add-Printer ..."); got != "Add-Printer : The specified port does not exist." {
+		t.Fatalf("firstLine = %q", got)
+	}
 	if lastLine("WARNING: x\nPrintAgent\n") != "PrintAgent" {
 		t.Fatal("lastLine")
 	}

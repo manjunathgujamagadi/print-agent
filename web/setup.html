@@ -113,8 +113,10 @@ button:disabled { opacity: .55; cursor: default; }
   <section class="card hidden" data-step="1">
     <div class="steplabel">Step 1 of 3</div>
     <h2>Which printer should print?</h2>
-    <p class="lead">Pick your printer from the list. If you don't see it, choose "Network printer" and type its IP address.</p>
+    <p class="lead">Pick your printer from the list (best: it needs no extra permission). If you don't see it, add it in
+      Windows Settings &gt; Printers &amp; scanners and click <b>Refresh list</b>, or choose "Network printer" and type its IP address.</p>
     <div class="choices" id="printers"></div>
+    <div style="text-align:right;margin:-2px 0 10px"><button class="secondary" id="refreshbtn" onclick="refreshPrinters()" style="padding:8px 14px;font-size:14px">Refresh list</button></div>
     <label class="choice" id="ipchoice">
       <input type="radio" name="printer" value="__ip__">
       <div class="t"><b>Network printer (Wi-Fi or LAN)</b><span>My printer isn't in the list</span></div>
@@ -280,6 +282,21 @@ function choose(value) {
   document.querySelectorAll('input[name=printer]').forEach(i => { i.checked = i.value === value; });
   document.getElementById('ipbox').classList.toggle('hidden', value !== '__ip__');
   show('err1', '');
+}
+
+async function refreshPrinters() {
+  const btn = document.getElementById('refreshbtn');
+  busy(btn, true, 'Looking for printers…');
+  btn.classList.remove('primary');
+  try {
+    const fresh = await api('state');
+    state.printers = fresh.printers;
+    state.printersError = fresh.printersError;
+    const keep = chosen;
+    renderPrinters();
+    if (keep && (keep === '__ip__' || state.printers.some(p => p.name === keep))) choose(keep);
+  } catch (e) { show('err1', sentence(e.message)); }
+  busy(btn, false, 'Refresh list');
 }
 
 function renderPrinters() {
